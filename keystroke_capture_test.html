@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keystroke Capture Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .instructions {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #2196F3;
+        }
+        #password-field {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #4CAF50;
+            border-radius: 8px;
+            margin: 20px 0;
+            box-sizing: border-box;
+        }
+        #password-field:focus {
+            outline: none;
+            border-color: #45a049;
+            box-shadow: 0 0 5px rgba(76, 175, 80, 0.5);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            background: #f0f0f0;
+            min-height: 24px;
+        }
+        .status.ready {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+        }
+        .status.captured {
+            background: #d4edda;
+            border: 1px solid #28a745;
+        }
+        .status.error {
+            background: #f8d7da;
+            border: 1px solid #dc3545;
+        }
+        button {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #45a049;
+        }
+        .btn-secondary {
+            background: #2196F3;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #0b7dda;
+        }
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #ff5252;
+        }
+        #json-output {
+            width: 100%;
+            min-height: 200px;
+            font-family: monospace;
+            font-size: 12px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: #f9f9f9;
+            margin: 10px 0;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+        .hidden {
+            display: none;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .stat-box {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⌨️ Keystroke Dynamics Capture Tool</h1>
+        
+        <div class="instructions">
+            <strong>📋 Instructions:</strong>
+            <ol>
+                <li>Type the password: <code>.tie5Roanl</code> in the field below</li>
+                <li>Press Enter when done (optional)</li>
+                <li>Click "Copy JSON" to copy the keystroke data</li>
+                <li>Paste it into the Streamlit app's text area</li>
+            </ol>
+        </div>
+
+        <input 
+            type="text" 
+            id="password-field" 
+            placeholder="Type .tie5Roanl here..."
+            autocomplete="off"
+            spellcheck="false"
+        />
+
+        <div id="status" class="status ready">
+            ⏳ Ready to capture keystrokes... Start typing!
+        </div>
+
+        <div class="stats hidden" id="stats">
+            <div class="stat-box">
+                <div class="stat-value" id="event-count">0</div>
+                <div class="stat-label">Keystroke Events</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="duration">0ms</div>
+                <div class="stat-label">Total Duration</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="keys-pressed">0</div>
+                <div class="stat-label">Keys Pressed</div>
+            </div>
+        </div>
+
+        <div style="margin: 20px 0;">
+            <button class="btn-primary" id="copy-btn" disabled>📋 Copy JSON</button>
+            <button class="btn-secondary" id="view-btn" disabled>👁️ View JSON</button>
+            <button class="btn-danger" id="clear-btn">🗑️ Clear & Restart</button>
+        </div>
+
+        <textarea id="json-output" class="hidden" readonly></textarea>
+    </div>
+
+    <script>
+        const inputField = document.getElementById('password-field');
+        const statusDiv = document.getElementById('status');
+        const copyBtn = document.getElementById('copy-btn');
+        const viewBtn = document.getElementById('view-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const jsonOutput = document.getElementById('json-output');
+        const statsDiv = document.getElementById('stats');
+        const eventCountSpan = document.getElementById('event-count');
+        const durationSpan = document.getElementById('duration');
+        const keysPressedSpan = document.getElementById('keys-pressed');
+        
+        let keystrokes = [];
+        let password = '';
+        let startTime = null;
+        let keysPressed = new Set();
+        
+        inputField.addEventListener('keydown', function(e) {
+            const timestamp = performance.now();
+            if (startTime === null) {
+                startTime = timestamp;
+            }
+            
+            keystrokes.push({
+                key: e.key,
+                type: 'down',
+                time: timestamp,
+                code: e.code
+            });
+            
+            keysPressed.add(e.key);
+            updateStatus();
+        });
+        
+        inputField.addEventListener('keyup', function(e) {
+            const timestamp = performance.now();
+            
+            keystrokes.push({
+                key: e.key,
+                type: 'up',
+                time: timestamp,
+                code: e.code
+            });
+            
+            password = inputField.value;
+            updateStatus();
+        });
+        
+        function updateStatus() {
+            const duration = startTime ? (performance.now() - startTime).toFixed(0) : 0;
+            
+            eventCountSpan.textContent = keystrokes.length;
+            durationSpan.textContent = duration + 'ms';
+            keysPressedSpan.textContent = keysPressed.size;
+            
+            if (keystrokes.length > 0) {
+                statusDiv.className = 'status captured';
+                statusDiv.textContent = `✅ Captured ${keystrokes.length} events for "${password}" (${keysPressed.size} keys, ${duration}ms)`;
+                copyBtn.disabled = false;
+                viewBtn.disabled = false;
+                statsDiv.classList.remove('hidden');
+            } else {
+                statusDiv.className = 'status ready';
+                statusDiv.textContent = '⏳ Ready to capture keystrokes... Start typing!';
+                copyBtn.disabled = true;
+                viewBtn.disabled = true;
+                statsDiv.classList.add('hidden');
+            }
+        }
+        
+        copyBtn.addEventListener('click', function() {
+            if (keystrokes.length === 0) {
+                alert('No keystroke data to copy!');
+                return;
+            }
+            
+            const data = {
+                keystrokes: keystrokes,
+                password: password
+            };
+            
+            const jsonString = JSON.stringify(data);
+            
+            // Copy to clipboard
+            navigator.clipboard.writeText(jsonString).then(function() {
+                statusDiv.className = 'status captured';
+                statusDiv.textContent = '📋 JSON copied to clipboard! Paste it into the Streamlit app.';
+                
+                // Reset status after 3 seconds
+                setTimeout(function() {
+                    updateStatus();
+                }, 3000);
+            }).catch(function(err) {
+                statusDiv.className = 'status error';
+                statusDiv.textContent = '❌ Failed to copy to clipboard: ' + err;
+            });
+        });
+        
+        viewBtn.addEventListener('click', function() {
+            if (jsonOutput.classList.contains('hidden')) {
+                const data = {
+                    keystrokes: keystrokes,
+                    password: password
+                };
+                jsonOutput.value = JSON.stringify(data, null, 2);
+                jsonOutput.classList.remove('hidden');
+                viewBtn.textContent = '🙈 Hide JSON';
+            } else {
+                jsonOutput.classList.add('hidden');
+                viewBtn.textContent = '👁️ View JSON';
+            }
+        });
+        
+        clearBtn.addEventListener('click', function() {
+            keystrokes = [];
+            password = '';
+            inputField.value = '';
+            startTime = null;
+            keysPressed.clear();
+            jsonOutput.value = '';
+            jsonOutput.classList.add('hidden');
+            viewBtn.textContent = '👁️ View JSON';
+            updateStatus();
+        });
+        
+        // Focus on input field when page loads
+        inputField.focus();
+    </script>
+</body>
+</html>

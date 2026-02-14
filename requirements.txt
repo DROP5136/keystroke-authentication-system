@@ -1,0 +1,26 @@
+# Core ML & Data Science
+numpy==1.24.3
+pandas==2.0.3
+scikit-learn==1.6.1
+joblib==1.4.2
+
+# Deep Learning (optional - requires Python 3.11 or lower)
+# tensorflow==2.13.0
+# keras==2.13.0
+
+# Web Framework
+streamlit==1.28.1
+
+# Visualization
+matplotlib==3.8.1
+seaborn==0.13.0
+
+# Utilities
+jupyter==1.0.0
+notebook==7.0.6
+
+# For keyboard capture (if using keystroke capture)
+pynput==1.7.6
+
+# Data analysis
+scipy==1.11.4

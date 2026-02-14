@@ -1,0 +1,76 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Large data files (use Data/ for public datasets)
+Data/DSL-StrongPasswordData.csv
+Data/*.csv
+
+# Model files (binary, large - regenerate from notebook)
+models/random_forest_model.pkl
+models/label_encoder.pkl
+models/scaler.pkl
+
+# Analysis files (generated during development)
+analyze_keystroke.py
+compare_timing.py
+lakshay_sample.json
+
+# Streamlit cache
+.streamlit/
+.streamlit_cache/
+
+# Environment variables
+.env
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+
+# User-specific
+my_keystroke_data/
+test_data/
+*.pkl
+/models
